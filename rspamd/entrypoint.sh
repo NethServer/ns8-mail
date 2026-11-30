@@ -30,6 +30,8 @@ if [ $# -eq 0 ]; then
     # Unbound tracks the root key (RFC 5011) and rewrites this file, so it lives in the volume
     anchor_dir="/var/lib/rspamd/unbound"
     anchor_file="${anchor_dir}/root.key"
+    # Unbound runs as its own user and must traverse the rspamd-owned parent, without listing it
+    chmod -c 0751 /var/lib/rspamd
     mkdir -v -m 0750 -p "${anchor_dir}"
     if [ ! -s "${anchor_file}" ]; then
         cp -v /usr/share/dnssec-root/trusted-key.key "${anchor_file}"
