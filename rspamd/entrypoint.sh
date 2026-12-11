@@ -23,6 +23,8 @@ if [ $# -eq 0 ]; then
     fi
     chmod -c g+r "${dkim_dir}"/*.key # Fix 1.4.3 regression -- bug #6963
 
+    # A volume created by restore is owned by root
+    chown -c redis:redis /var/lib/redis
     su -s /bin/ash - redis -c "exec /usr/bin/redis-server /etc/redis-persistent.conf" </dev/null &
     su -s /bin/ash - redis -c "exec /usr/bin/redis-server /etc/redis-volatile.conf" </dev/null &
 
