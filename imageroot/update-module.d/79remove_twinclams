@@ -5,27 +5,12 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
 
-# TwinClams slows down every scan, see NethServer/dev#8393. The config
-# volume is not refreshed from the new image, so clean it up here.
-
 exec 1>&2
 
-# A running download could copy the files back after the cleanup
+# The config volume keeps the user.conf of the old image, see NethServer/dev#8393
 systemctl --user stop clamav-unofficial-sigs.service
-
-cfg_dir=$(podman volume inspect -f '{{.Mountpoint}}' clamav-cus-cfg 2>/dev/null)
-db_dir=$(podman volume inspect -f '{{.Mountpoint}}' clamav-db 2>/dev/null)
-
-podman unshare bash -s -- "${cfg_dir}" "${db_dir}" <<'EOF'
-set -e
-cfg_dir=$1 db_dir=$2
-if [[ -n ${cfg_dir} ]] && grep -q twinclams "${cfg_dir}/user.conf"; then
-    echo "Removing TwinClams from ${cfg_dir}/user.conf"
-    conf=$(sed '/^# NS8 -- Add Twinclams DB/,/^)/d; /twinclams/d; /twinwave/d' "${cfg_dir}/user.conf")
-    # Overwrite in place to keep the file owner and SELinux label
-    printf '%s\n' "${conf}" > "${cfg_dir}/user.conf"
-fi
-if [[ -n ${db_dir} ]]; then
-    rm -vf "${db_dir}/twinclams.ldb" "${db_dir}/twinwave.ign2"
-fi
-EOF
+volumes=~/.local/share/containers/storage/volumes
+podman unshare sh -c "
+    sed -i '/twinclams\|twinwave/Id' ${volumes}/clamav-cus-cfg/_data/user.conf
+    rm -vf ${volumes}/clamav-db/_data/twinclams.ldb ${volumes}/clamav-db/_data/twinwave.ign2
+"
