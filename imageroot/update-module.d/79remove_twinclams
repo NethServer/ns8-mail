@@ -1,0 +1,19 @@
+#!/bin/bash
+
+#
+# Copyright (C) 2026 Nethesis S.r.l.
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+exec 1>&2
+
+# TwinClams is no longer downloaded, but its files stay in the volume and
+# slow down every scan, see NethServer/dev#8393
+files=(/var/lib/clamav/twinclams.ldb /var/lib/clamav/twinwave.ign2)
+if podman container exists clamav; then
+    # A second container with :Z would relabel the volume under the running one
+    podman exec clamav rm -vf "${files[@]}"
+elif podman volume exists clamav-db; then
+    podman run --rm --volume=clamav-db:/var/lib/clamav:Z "${MAIL_CLAMAV_IMAGE}" \
+        rm -vf "${files[@]}"
+fi
