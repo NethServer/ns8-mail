@@ -1,0 +1,16 @@
+#!/bin/bash
+
+#
+# Copyright (C) 2026 Nethesis S.r.l.
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+exec 1>&2
+
+# The config volume keeps the user.conf of the old image, see NethServer/dev#8393
+systemctl --user stop clamav-unofficial-sigs.service
+volumes=~/.local/share/containers/storage/volumes
+podman unshare sh -c "
+    sed -i '/twinclams\|twinwave/Id' ${volumes}/clamav-cus-cfg/_data/user.conf
+    rm -vf ${volumes}/clamav-db/_data/twinclams.ldb ${volumes}/clamav-db/_data/twinwave.ign2
+"
