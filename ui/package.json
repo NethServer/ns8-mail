@@ -45,7 +45,7 @@
     "sass-loader": "^10.1.1"
   },
   "resolutions": {
-    "@babel/traverse": "7.29.17"
+    "@babel/traverse": "7.29.18"
   },
   "packageManager": "yarn@4.19.0"
 }
