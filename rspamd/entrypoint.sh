@@ -30,7 +30,9 @@ if [ $# -eq 0 ]; then
     /usr/sbin/unbound-anchor -v || :
     /usr/sbin/unbound -d <&- &
 
-    # Start rspamd
+    # Start rspamd. Its controller checks the admin password against this hash
+    RSPAMD_adminpwhash=$(rspamadm pw -p "${RSPAMD_adminpw:?}")
+    export RSPAMD_adminpwhash
     mkdir -v -m 0750 -p /run/rspamd
     chown -c rspamd:rspamd /run/rspamd
     /usr/bin/rspamd -u rspamd -g rspamd -f <&- &
