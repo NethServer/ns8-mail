@@ -245,7 +245,8 @@ restart is required instead.
 ## Configuration override for ClamAV unofficial signatures
 
 Changes to `clamav-unofficial-sigs` configuration are volatile. When the
-`clamav` container is stopped, local configuration changes are lost.
+`clamav` container starts, the configuration is reset to the defaults of
+the module image, and local configuration changes are lost.
 
 To manage a persistent and custom `clamav-unofficial-sigs` configuration:
 
@@ -261,19 +262,20 @@ To manage a persistent and custom `clamav-unofficial-sigs` configuration:
 
        podman exec -ti clamav vi /etc/clamav-unofficial-sigs/user.conf
 
+The `clamav-cus-cfg` volume is not included in the module backup: after a
+restore, apply the custom configuration again. Module updates do not
+change a persistent configuration: compare it with the defaults of new
+module releases.
+
 To switch back to the volatile configuration
 
 1. Edit the variable line in `state/environment` (or remove it completely):
 
        CLAMAV_CUSCFG_VOLUME_FLAGS=O
 
-1. Stop the clamav service
+1. Restart the clamav service. The custom changes are removed:
 
-1. Remove the custom changes:
-
-       podman volume rm clamav-cus-cfg
-
-1. Start the clamav service
+       systemctl --user restart clamav
 
 Either in persistent or volatile mode, changes to the configuration are
 picked up on the next `clamav-unofficial-sigs.timer` run.
