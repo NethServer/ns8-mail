@@ -39,11 +39,14 @@ try:
     ))
 
     # A deleted user or group keeps its "internal" flag, which rejects external mail to the new address.
-    for dtype, table, column in (("user", "userattrs", "user"), ("group", "groupattrs", '"group"')):
-        try:
-            mail.destination_to_mailbox({"dtype": dtype, "name": local})
-        except mail.MailDestinationNotFound:
-            cur.execute(f"""DELETE FROM {table} WHERE {column} = ?""", (local,))
+    try:
+        mail.destination_to_mailbox({"dtype": "user", "name": local})
+    except mail.MailDestinationNotFound:
+        cur.execute("""DELETE FROM userattrs WHERE user = ?""", (local,))
+    try:
+        mail.destination_to_mailbox({"dtype": "group", "name": local})
+    except mail.MailDestinationNotFound:
+        cur.execute("""DELETE FROM groupattrs WHERE "group" = ?""", (local,))
 
 except mail.MailDestinationNotFound:
     sdb.rollback()
