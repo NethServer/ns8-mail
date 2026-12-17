@@ -9,6 +9,8 @@ EnvironmentFile=%E/state/environment
 WorkingDirectory=%E/state
 Restart=always
 ExecStartPre=/bin/rm -f %t/clamav.pid %t/clamav.ctr-id
+# Volatile mode: refill the config volume from the image at every start (see README)
+ExecStartPre=-/bin/sh -c 'test "$${CLAMAV_CUSCFG_VOLUME_FLAGS}" != O || podman volume rm --force clamav-cus-cfg'
 ExecStart=/usr/bin/podman run \
     --detach \
     --init \

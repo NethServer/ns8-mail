@@ -1,0 +1,22 @@
+#!/bin/bash
+
+#
+# Copyright (C) 2026 Nethesis S.r.l.
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+exec 1>&2
+
+# The O default comes from clamav.service, not from the module environment
+if [[ ${CLAMAV_CUSCFG_VOLUME_FLAGS:-O} != O ]] ; then
+    exit 0 # Do not touch admin's choices
+fi
+
+if ! systemctl --user -q is-active clamav.service ; then
+    exit 0 # ClamAV is disabled: retry on the next update
+fi
+
+# Force removal of TwinClams signatures from previous image releases:
+podman exec clamav rm -vf \
+    /var/lib/clamav/{twinclams.ldb,twinwave.ign2} \
+    /var/lib/clamav-unofficial-sigs/dbs-add/{twinclams.ldb,twinwave.ign2}
