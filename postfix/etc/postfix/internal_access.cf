@@ -2,6 +2,10 @@
 # internal_access -- access map
 # Sqlite backend configuration
 #
+# An explicit address overrides the user and group flags, as it does in
+# aliases.cf. A deleted account leaves its flag behind, and it must not
+# block a new address with the same name.
+#
 
 dbpath = /srv/pcdb.sqlite
 query = SELECT internal
@@ -16,12 +20,22 @@ query = SELECT internal
   WHERE user = '%u'
   AND internal = 1
   AND '%d' IN (SELECT domain FROM domains WHERE addusers = 1)
+  AND NOT EXISTS (
+    SELECT 1 FROM addresses
+    WHERE alocal = '%u'
+    AND domain IN ('%d', '*')
+  )
   UNION
   SELECT internal
   FROM groupattrs
   WHERE "group" = '%u'
   AND internal = 1
   AND '%d' IN (SELECT domain FROM domains WHERE addgroups = 1)
+  AND NOT EXISTS (
+    SELECT 1 FROM addresses
+    WHERE alocal = '%u'
+    AND domain IN ('%d', '*')
+  )
   LIMIT 1
 
 result_format = REJECT access denied
