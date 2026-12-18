@@ -32,7 +32,12 @@ if [ $# -eq 0 ]; then
     /usr/sbin/unbound-anchor -v || :
     /usr/sbin/unbound -d <&- &
 
-    # Start rspamd
+    # Start rspamd. Its controller checks the admin password against this
+    # hash. The Lua script reads the password from the environment, so it
+    # never appears on a command line (rspamadm pw -p would expose it to ps)
+    : "${RSPAMD_adminpw:?}"
+    RSPAMD_adminpwhash=$(rspamadm lua -e 'local cryptobox = require "rspamd_cryptobox"; io.write(cryptobox.pbkdf(os.getenv("RSPAMD_adminpw")))')
+    export "RSPAMD_adminpwhash=${RSPAMD_adminpwhash:?}"
     mkdir -v -m 0750 -p /run/rspamd
     chown -c rspamd:rspamd /run/rspamd
     /usr/bin/rspamd -u rspamd -g rspamd -f <&- &
