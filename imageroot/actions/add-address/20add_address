@@ -38,6 +38,16 @@ try:
         request.get("description", ""),
     ))
 
+    # A deleted user or group keeps its "internal" flag, which rejects external mail to the new address.
+    try:
+        mail.destination_to_mailbox({"dtype": "user", "name": local})
+    except mail.MailDestinationNotFound:
+        cur.execute("""DELETE FROM userattrs WHERE user = ?""", (local,))
+    try:
+        mail.destination_to_mailbox({"dtype": "group", "name": local})
+    except mail.MailDestinationNotFound:
+        cur.execute("""DELETE FROM groupattrs WHERE "group" = ?""", (local,))
+
 except mail.MailDestinationNotFound:
     sdb.rollback()
     agent.set_status('validation-failed')
