@@ -24,6 +24,12 @@ ExecStart=/usr/bin/podman run \
     --volume=rspamd-redis:/var/lib/redis:Z \
     --volume=rspamd-override:/etc/rspamd/override.d:z \
     --volume=/dev/log:/dev/log \
+    --health-cmd=/usr/local/bin/milter-healthcheck \
+    --health-interval=30s \
+    --health-timeout=10s \
+    --health-retries=3 \
+    --health-start-period=120s \
+    --health-on-failure=kill \
     ${MAIL_RSPAMD_IMAGE}
 ExecStartPost=/usr/bin/bash -c "while ! exec 3<>/dev/tcp/127.0.0.1/11334 &>/dev/null; do sleep 3 ; done ; printf 'GET /ping\r\n\r\n' >&3"
 ExecStop=/usr/bin/podman exec %N redis-cli -s /run/redis/persistent.sock save
