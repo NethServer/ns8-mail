@@ -1,0 +1,24 @@
+#!/bin/ash
+
+#
+# Copyright (C) 2026 Nethesis S.r.l.
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+
+# shellcheck shell=dash
+
+#
+# Container health check: the milter proxy must answer the option
+# negotiation (SMFIC_OPTNEG) like it does for Postfix. Rspamd can hang
+# with all processes blocked while the container looks alive.
+#
+
+# OPTNEG packet: length 13, command "O", version 6, actions 0x1ff,
+# protocol 0x1fffff. The reply starts with a 4-byte length and "O".
+reply=$(printf '\000\000\000\015O\000\000\000\006\000\000\001\377\000\037\377\377' |
+    timeout 5 nc 127.0.0.1 11332 | head -c 5 | tail -c 1)
+
+if [ "${reply}" != "O" ]; then
+    echo "milter-healthcheck: no OPTNEG reply from 127.0.0.1:11332" >&2
+    exit 1
+fi
